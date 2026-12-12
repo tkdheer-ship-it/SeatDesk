@@ -4,13 +4,15 @@ import {
   getCurrentUser,
   getToken,
   loginUser,
+  registerUser,
   saveSession,
-} from "./api.js";
+} from "./api.js?v=auth-register-1";
 
 (function () {
   const loginForm = document.getElementById("login-form");
   const emailInput = document.getElementById("email");
   const passwordInput = document.getElementById("password");
+  const registerForm = document.getElementById("register-form");
 
   const searchForm = document.getElementById("search-form");
   const originInput = document.getElementById("origin");
@@ -19,8 +21,10 @@ import {
 
   const messageEl = document.getElementById("message");
   const tripListEl = document.getElementById("trip-list");
+  let messageVersion = 0;
 
   function setMessage(text) {
+    messageVersion += 1;
     messageEl.textContent = text;
   }
 
@@ -93,16 +97,17 @@ import {
       return;
     }
 
+    const requestMessageVersion = messageVersion;
     fetchTrips(origin, destination, maxFare)
       .then(function (result) {
         renderTrips(result.items);
 
-        if (!skipMessageUpdate) {
+        if (!skipMessageUpdate && messageVersion === requestMessageVersion) {
           setMessage(result.total + " trips found");
         }
       })
       .catch(function (error) {
-        if (!skipMessageUpdate) {
+        if (!skipMessageUpdate && messageVersion === requestMessageVersion) {
           setMessage(error.message || "Could not reach SeatDesk");
         }
       });
@@ -125,6 +130,26 @@ import {
         const user = await getCurrentUser();
         saveSession({ access_token: result.data.access_token, user });
         setMessage("Logged in as " + email);
+      })
+      .catch(function (error) {
+        setMessage(error.message || "Could not reach SeatDesk");
+      });
+  });
+
+  registerForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    const fullName = document.getElementById("register-full-name").value.trim();
+    const email = document.getElementById("register-email").value.trim();
+    const password = document.getElementById("register-password").value;
+
+    registerUser(email, password, fullName)
+      .then(async function (result) {
+        saveSession({ access_token: result.data.access_token });
+        const user = await getCurrentUser();
+        saveSession({ access_token: result.data.access_token, user });
+        setMessage("Account created and logged in as " + user.full_name);
+        registerForm.reset();
       })
       .catch(function (error) {
         setMessage(error.message || "Could not reach SeatDesk");

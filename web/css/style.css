@@ -52,6 +52,39 @@ body {
   color: #94a3b8;
 }
 
+.register-panel {
+  flex-basis: 100%;
+  margin-left: auto;
+  text-align: right;
+}
+
+.register-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.register-form {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.register-form input {
+  min-width: 170px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background-color: #1e293b;
+  color: #ffffff;
+  font-size: 0.95rem;
+}
+
+.register-form input::placeholder {
+  color: #94a3b8;
+}
+
 button {
   padding: 0.5rem 1rem;
   border: none;

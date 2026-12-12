@@ -128,6 +128,14 @@ export async function loginUser(email, password) {
   });
 }
 
+export async function registerUser(email, password, full_name) {
+  return apiRequest("/auth/register", {
+    method: "POST",
+    auth: false,
+    body: JSON.stringify({ email, password, full_name }),
+  });
+}
+
 export async function getCurrentUser() {
   const result = await apiRequest("/auth/me", { authenticated: true });
   return result.data;

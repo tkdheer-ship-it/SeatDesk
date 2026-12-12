@@ -1,5 +1,6 @@
 """Validated API request and response models. Password hashes are never serialized."""
 from typing import Literal
+import re
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -8,6 +9,26 @@ class RegisterRequest(BaseModel):
     email: str = Field(..., max_length=255)
     password: str
     full_name: str = Field(..., min_length=1, max_length=100)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, value: str) -> str:
+        value = value.strip().lower()
+        if len(value) > 255 or not re.fullmatch(
+            r"[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+",
+            value,
+            re.IGNORECASE,
+        ):
+            raise ValueError("A valid email address is required")
+        return value
+
+    @field_validator("full_name")
+    @classmethod
+    def validate_full_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Full name is required")
+        return value
 
     @field_validator("password")
     @classmethod
@@ -22,6 +43,11 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: str
     password: str
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        return value.strip().lower()
 
 
 class TokenResponse(BaseModel):
