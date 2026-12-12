@@ -66,20 +66,21 @@ function errorMessage(detail) {
 }
 
 async function apiRequest(path, options = {}) {
+  const { auth, authenticated, ...requestOptions } = options;
   const headers = new Headers(options.headers || {});
   if (options.body !== undefined && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
   const token = getToken();
-  if (options.auth !== false && token) {
+  if (auth !== false && token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
 
   let response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
-      ...options,
+      ...requestOptions,
       headers,
     });
   } catch (error) {
@@ -93,7 +94,7 @@ async function apiRequest(path, options = {}) {
     data = {};
   }
 
-  if (response.status === 401 && options.authenticated === true) {
+  if (response.status === 401 && authenticated === true) {
     clearSession({ redirectToLogin: true });
   }
   if (!response.ok) {
