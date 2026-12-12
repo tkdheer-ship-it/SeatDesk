@@ -85,4 +85,4 @@ Observed during this build:
 - The configured local database used SQLite. No Supabase URL was configured, so live PostgreSQL connectivity was not verified.
 - The W01–W28, CORS-origin/rejection, R1–R5, full Part C, and F1–F10 reference walkthroughs have not been run; no results are claimed for them.
 
-The original master prompt also specifies a `main` branch with at least ten meaningful commits. This workspace currently has no Git repository, so that history and public-repository requirement have not been completed.
+The local `main` branch has 11 commits with messages describing their changes. No Git remote is configured, so this workspace has not been published to a public repository.
