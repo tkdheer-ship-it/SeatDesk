@@ -39,7 +39,7 @@ Copy `backend/.env.example` to `backend/.env` and configure:
 | `LLM_MODE` | `mock` for offline parsing or `gemini` for hosted Gemini. |
 | `GEMINI_API_KEY` | Required only when `LLM_MODE=gemini`. |
 
-Mock mode needs no API key. PostgreSQL seed loading resets the `users`, `routes`, `trips`, `bookings`, and `ledger` sequences after preserving the seeded IDs. The supplied `seed_data.py`, `mock_llm.py`, and `advisories.py` must be present at the repository root for seed loading and the Part C assistant features.
+Mock mode needs no API key. To use Gemini, install the optional client with `pip install google-genai`, then set `LLM_MODE=gemini` and `GEMINI_API_KEY`. PostgreSQL seed loading resets the `users`, `routes`, `trips`, `bookings`, and `ledger` sequences after preserving the seeded IDs. The supplied `seed_data.py`, `mock_llm.py`, and `advisories.py` must be present at the repository root for seed loading and the Part C assistant features.
 
 ## Endpoint Table
 
