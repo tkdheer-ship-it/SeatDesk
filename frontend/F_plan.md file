@@ -1,0 +1,122 @@
+# SeatDesk — Frontend Architecture & Implementation Plan (`frontend_plan.md`)
+
+## 1. Constraints & Technical Rules
+* **Stack:** Plain HTML5, CSS3, and Vanilla JavaScript (ES6+ modules). Zero frameworks, zero build steps, zero package managers (`npm`/`node` forbidden).
+* **Hosting / Origin:** Served locally on `http://localhost:5500` (e.g., via VS Code Live Server or `python -m http.server 5500`) to match the exact CORS allowlist (`http://localhost:5500`) configured in FastAPI.
+* **API Target:** `http://127.0.0.1:8000` (or `http://localhost:8000`).
+* **Server-Side Authority:**
+  * The client never calculates or sends `amount_inr` or refund values—the server computes all prices and refunds.
+  * The client never relies on the browser's `new Date()` for booking eligibility or stale holds—all time filtering is enforced by the backend using `DESK_NOW` (`2026-12-01 09:00:00`).
+  * Role-based visibility in the UI is for UX convenience only; all authorization is enforced via JWT Bearer tokens on the backend.
+
+---
+
+## 2. Directory & File Structure
+Keep the browser client self-contained inside a `frontend/` directory at the repository root:
+
+```text
+frontend/
+├── index.html          # Single-page app shell (Auth, Search, Bookings, Conductor, Operator, Assistant views)
+├── styles.css          # Responsive CSS layout, role badges, status pills, tables, and cards
+└── js/
+    ├── api.js          # Centralized fetch wrapper, JWT storage, 401 auto-logout, error extraction
+    ├── auth.js         # Login, registration, quick-fill demo credentials, session state (/auth/me)
+    ├── trips.js        # Trip filter bar, pagination, seat booking modal/form (GET /trips, POST /bookings)
+    ├── bookings.js     # Role-aware bookings list, Pay, Cancel, and Board/Complete actions
+    ├── operator.js     # Operator KPI summary cards and Release Stale Holds trigger
+    ├── assistant.js    # Free-text AI trip search, Policy advisory search, Merged operator timetable
+    └── app.js          # Main router/tab controller, role-based UI rendering, toast notifications
+```
+
+---
+
+## 3. Module-by-Module Specification
+
+### 3.1 `js/api.js` (Centralized HTTP & Token Layer)
+* **Constants:** `API_BASE_URL = "http://localhost:8000"`
+* **Token Management:**
+  * `getToken()` / `saveToken(token)` / `clearSession()` using `localStorage` (`seatdesk_token` and `seatdesk_user`).
+* **Core `apiRequest(path, options = {})` Wrapper:**
+  * Automatically attaches `Content-Type: application/json` (when body is present) and `Authorization: Bearer <token>` if logged in.
+  * Parses JSON responses cleanly.
+  * **401 Handling:** If `response.status === 401` on any authenticated endpoint, clears session storage, switches UI back to the signed-out state, and displays the server's `detail` message (e.g., `"Wrong email or password"` on login or session expired).
+  * **Error Normalization:** Extracts `data.detail` (handling both string messages and Pydantic v2 validation error arrays on `422`) and throws a clean error for UI alerts.
+
+### 3.2 `js/auth.js` (Authentication & Demo Switcher)
+* **Endpoints:**
+  * `POST /auth/login` — sends `{"email", "password"}` (JSON, not form-data). Displays exact `401` message (`Wrong email or password`) on failure.
+  * `POST /auth/register` — sends `{"email", "password", "full_name"}`. Enforces client-side hints for 8–72 character password length; surfaces `400` ("email already registered") and `422` validation errors.
+  * `GET /auth/me` — called on page load (if token exists) and right after login/register to hydrate `{id, email, full_name, role}`.
+* **Demo Quick-Fill Bar:**
+  * One-click buttons to populate login credentials (all using `SeatDesk@2026`) for easy testing across roles:
+    * **Passenger:** `aarav@mail.test`
+    * **Operator:** `ops.manager@seatdesk.test`
+    * **Conductor:** `conductor.one@seatdesk.test`
+
+### 3.3 `js/trips.js` (Trip Discovery & Seat Reservation)
+* **Public Trip Explorer (`GET /trips`):**
+  * Filter inputs: `origin`, `destination`, `bus_type` (`AC Sleeper`, `AC Seater`, `Non-AC Seater`), and `max_fare` (`> 0`).
+  * Pagination controls: `page` and `limit` (default `10`), rendering `total` count and page navigation buttons.
+  * Displays: Trip ID, Route (`origin → destination`), Operator, Departure (`departure_at`), Bus Type, Fare (`₹fare_inr`), and `seats_left`.
+* **Booking Action (`POST /bookings` — Passenger role only):**
+  * Visible/enabled when signed in as `passenger` and `seats_left > 0`.
+  * Seat selector (`1` to `6`, capped at `min(6, seats_left)`).
+  * Displays estimated total (`seats * fare_inr`) in UI, sends only `{"trip_id", "seats"}` to the backend, and refreshes the trips list + user bookings upon `201 Created`.
+
+### 3.4 `js/bookings.js` (Role-Based Booking & Lifecycle Management)
+* **Endpoints:**
+  * `GET /bookings` — supports `status` filter (`held`, `confirmed`, `boarded`, `completed`, `cancelled`) and pagination (`page`, `limit`).
+  * Hidden/disabled for `conductor` role (which receives `403` on `GET /bookings`), replaced by a direct Trip/Booking ID lookup & status updater for conductors.
+* **Passenger Actions:**
+  * **Pay (`POST /bookings/{id}/pay`):** Shown on `held` bookings; moves status to `confirmed` and updates UI.
+  * **Cancel (`POST /bookings/{id}/cancel`):** Shown on `held` and `confirmed` bookings; displays returned `refund_inr` in a confirmation banner.
+* **Conductor & Operator Actions:**
+  * **Status Transitions (`PATCH /bookings/{id}/status`):**
+    * `confirmed` → button **"Mark Boarded"** (`{"status": "boarded"}`).
+    * `boarded` → button **"Mark Completed"** (`{"status": "completed"}`).
+  * For **Conductors** (who cannot list `GET /bookings`), provide a dedicated **Boarding Desk Panel** where they enter a `booking_id` and click **Mark Boarded** or **Mark Completed**.
+
+### 3.5 `js/operator.js` (Operator Desk Dashboard)
+* **Visible only when `role === "operator"`:**
+  * **KPI Summary (`GET /operator/summary`):**
+    * Net Revenue (`₹revenue_inr`)
+    * Busiest Route (`busiest_route` + `busiest_route_seats` seats)
+    * Breakdown badges for `bookings_by_status` (`confirmed`, `held`, `completed`, `cancelled`, `boarded`)
+  * **Stale Hold Cleanup (`POST /operator/release-stale-holds`):**
+    * Button **"Release Stale Holds (>15m)"** that triggers the endpoint and displays the count (`released`) and list of cancelled `booking_ids`, then auto-refreshes the summary KPIs and bookings table.
+
+### 3.6 `js/assistant.js` (Part C Smart Tools & Timetable)
+* **Free-Text AI Trip Search (`POST /ai/search`):**
+  * Text input (e.g., `"Pune to Goa under 800"`, `"non ac bus Hyderabad to Pune"`) + Search button.
+  * Renders the structured `parsed` chips (`origin`, `destination`, `max_fare_inr`, `bus_type`) returned by the backend alongside the matching trip cards (and allows direct booking if logged in as a passenger).
+  * Handles `502` gracefully with a friendly message when a query cannot be parsed (e.g., unsupported cities).
+* **Policy Advisory Search (`GET /advisories/search`):**
+  * Query input `q` (min 3 chars) + `top_k` selector (`1–8`, default `3`).
+  * Displays ranked advisory cards with `id`, `title`, and relevance `score`.
+* **Combined Operator Timetable (`GET /routes/{route_id}/timetable`):**
+  * Route selector (`1` to `10` with city pairs), `operator_a` (default `Coastline Express`), and `operator_b` (default `Highway Kings`).
+  * Renders the chronologically merged schedule returned by `merge_sorted`.
+
+---
+
+## 4. UI Layout & Navigation Flow (`index.html`)
+1. **Top Navigation Bar:**
+   * Brand title (**SeatDesk**) + Desk Clock badge (`Desk Time: 2026-12-01 09:00:00`).
+   * Navigation tabs: **Search Trips**, **Smart Assistant & Policies**, **My Bookings** (Passenger), **Boarding Desk** (Conductor), **Operator Desk** (Operator).
+   * Right side: Current user pill (`Full Name · ROLE`) + **Sign Out** button, or **Sign In / Register** trigger.
+2. **Feedback Banner / Toast Area:**
+   * Displays exact API success confirmations (booking ID, payment confirmed, refund amount in INR, stale holds released) and error details (`400`, `401`, `403`, `404`, `422`, `502`).
+3. **Role-Adaptive Workspace:**
+   * **Guest (Signed Out):** Can browse `GET /trips`, use `POST /ai/search`, `GET /advisories/search`, `GET /routes/{id}/timetable`, and sign in/register.
+   * **Passenger:** Unlocks seat booking on trip cards + **My Bookings** tab (Pay / Cancel).
+   * **Conductor:** Unlocks **Boarding Desk** tab (`PATCH /bookings/{id}/status`).
+   * **Operator:** Unlocks **Operator Desk** tab (`GET /operator/summary`, `POST /operator/release-stale-holds`) + all-bookings view (`GET /bookings`) + status updates.
+
+---
+
+## 5. Step-by-Step Build Order
+1. **Scaffold `frontend/index.html` & `frontend/styles.css`:** Build clean semantic layout, tabs, modal/forms, and responsive card/table grids.
+2. **Implement `frontend/js/api.js` & `frontend/js/auth.js`:** Wire up `/health`, `/auth/login`, `/auth/register`, `/auth/me`, and demo user quick-fill buttons.
+3. **Implement `frontend/js/trips.js` & `frontend/js/bookings.js`:** Wire up trip filters, pagination, booking creation, payment, cancellation with refund display, and conductor/operator status transitions.
+4. **Implement `frontend/js/operator.js` & `frontend/js/assistant.js`:** Wire up operator summary KPIs, stale hold release, AI trip search, policy search, and merged route timetable.
+5. **End-to-End Verification:** Start backend (`uvicorn main:app --port 8000`) and frontend (`python -m http.server 5500 --directory frontend`), verify CORS headers, and test all three roles (`aarav@mail.test`, `conductor.one@seatdesk.test`, `ops.manager@seatdesk.test`).
