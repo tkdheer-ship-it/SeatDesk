@@ -55,7 +55,7 @@ function setMessage(text = "", kind = "info") {
 function button(text, onClick, className = "") {
   const control = element("button", className, text);
   control.type = "button";
-  control.addEventListener("click", () => withBusyControl(control, onClick, "Workingâ€¦"));
+  control.addEventListener("click", () => withBusyControl(control, onClick, "Working…"));
   return control;
 }
 
@@ -123,7 +123,7 @@ function emptyState(message) {
 }
 
 function formatMoney(amount) {
-  return `â‚¹${Number(amount || 0).toLocaleString("en-IN")}`;
+  return `₹${Number(amount || 0).toLocaleString("en-IN")}`;
 }
 
 function formatDeparture(value) {
@@ -168,7 +168,7 @@ function addDashboardHeader(user, dashboard) {
   header.appendChild(titleGroup);
   dashboardRoot.appendChild(header);
   dashboardRoot.dataset.role = dashboard.key;
-  accountLabel.textContent = `${user.full_name} Â· ${dashboard.label}`;
+  accountLabel.textContent = `${user.full_name} · ${dashboard.label}`;
   accountNav.hidden = false;
 }
 
@@ -184,12 +184,12 @@ function renderLogin() {
 function tripCard(trip, { passenger = false, unassigned = false } = {}) {
   const card = element("article", "trip-card");
   const cardHeader = element("div", "trip-card-header");
-  cardHeader.appendChild(element("h3", "", `${trip.origin} â†’ ${trip.destination}`));
+  cardHeader.appendChild(element("h3", "", `${trip.origin} → ${trip.destination}`));
   if (unassigned) cardHeader.appendChild(element("span", "status-badge", "Unassigned"));
   card.appendChild(cardHeader);
   card.append(
-    element("p", "", `${formatDeparture(trip.departure_at)} Â· ${trip.bus_type}`),
-    element("p", "", `${formatMoney(trip.fare_inr)} per seat Â· ${trip.seats_left} seats available`),
+    element("p", "", `${formatDeparture(trip.departure_at)} · ${trip.bus_type}`),
+    element("p", "", `${formatMoney(trip.fare_inr)} per seat · ${trip.seats_left} seats available`),
   );
 
   if (passenger) {
@@ -254,7 +254,7 @@ function renderBookingTable(section, bookings, { staff = false, onChanged } = {}
     const values = [
       `#${booking.id}`,
       ...(staff ? [booking.passenger_name || `Passenger #${booking.passenger_id}`] : []),
-      `${booking.origin || "Trip"} â†’ ${booking.destination || `#${booking.trip_id}`}`,
+      `${booking.origin || "Trip"} → ${booking.destination || `#${booking.trip_id}`}`,
       formatDeparture(booking.departure_at),
       booking.seats,
       formatMoney(booking.amount_inr),
@@ -284,7 +284,7 @@ function renderBookingTable(section, bookings, { staff = false, onChanged } = {}
         await renderDashboard(currentUser);
       }), "button-danger"));
     }
-    if (!actions.childElementCount) actions.appendChild(element("span", "", "â€”"));
+    if (!actions.childElementCount) actions.appendChild(element("span", "", "—"));
     actionCell.appendChild(actions);
     row.appendChild(actionCell);
     body.appendChild(row);
@@ -303,7 +303,7 @@ async function renderPassengerDashboard() {
   const destination = labeledControl("Destination", "text", "", { placeholder: "e.g. Delhi" });
   const today = seatDeskTimestamp().slice(0, 10);
   const travelDate = labeledControl("Travel date", "date", "", { min: today });
-  const maxFare = labeledControl("Maximum fare (â‚¹)", "number", "", { min: 1, step: 1 });
+  const maxFare = labeledControl("Maximum fare (₹)", "number", "", { min: 1, step: 1 });
   const searchButton = element("button", "", "Search trips");
   searchButton.type = "submit";
   searchForm.append(origin.wrapper, destination.wrapper, travelDate.wrapper, maxFare.wrapper, searchButton);
@@ -325,7 +325,7 @@ async function renderPassengerDashboard() {
       results.appendChild(emptyState(error.message || "Could not load trips."));
     }
   };
-  handleFormSubmit(searchForm, loadTrips, "Searchingâ€¦");
+  handleFormSubmit(searchForm, loadTrips, "Searching…");
   const bookings = await getBookings();
   renderBookingTable(bookingsSection, bookings.items || []);
   await loadTrips();
@@ -334,7 +334,7 @@ async function renderPassengerDashboard() {
 function routeChoices(routes) {
   return [{ value: "", label: "Choose route" }, ...routes.map((route) => ({
     value: String(route.id),
-    label: `${route.origin} â†’ ${route.destination}`,
+    label: `${route.origin} → ${route.destination}`,
   }))];
 }
 
@@ -353,7 +353,7 @@ function renderOperatorTripEdit(trip, routes, conductors) {
   const operator = labeledControl("Operator display name", "text", trip.operator, { required: true });
   const departure = labeledControl("Departure (IST)", "datetime-local", toDateTimeInput(trip.departure_at), { required: true });
   const busType = labeledControl("Bus type", "text", trip.bus_type, { required: true });
-  const fare = labeledControl("Fare per seat (â‚¹)", "number", String(trip.fare_inr), { min: 1, step: 1, required: true });
+  const fare = labeledControl("Fare per seat (₹)", "number", String(trip.fare_inr), { min: 1, step: 1, required: true });
   const seats = labeledControl("Total seats", "number", String(trip.total_seats), { min: Math.max(1, trip.booked_seats), max: 100, step: 1, required: true });
   const conductor = labeledControl("Assigned conductor", "select", trip.conductor_id == null ? "" : String(trip.conductor_id), { choices: conductorChoices(conductors) });
   const submit = element("button", "", "Save trip");
@@ -373,17 +373,17 @@ function renderOperatorTripEdit(trip, routes, conductors) {
       setMessage(`Trip #${trip.id} updated.`);
       await renderDashboard(currentUser);
     });
-  }, "Savingâ€¦");
+  }, "Saving…");
   details.appendChild(form);
   return details;
 }
 
 function operatorTripCard(trip, routes, conductors) {
   const card = element("article", "trip-card");
-  card.appendChild(element("h3", "", `${trip.origin} â†’ ${trip.destination}`));
+  card.appendChild(element("h3", "", `${trip.origin} → ${trip.destination}`));
   card.append(
-    element("p", "", `${formatDeparture(trip.departure_at)} Â· ${trip.bus_type}`),
-    element("p", "", `${formatMoney(trip.fare_inr)} Â· ${trip.booked_seats}/${trip.total_seats} seats booked`),
+    element("p", "", `${formatDeparture(trip.departure_at)} · ${trip.bus_type}`),
+    element("p", "", `${formatMoney(trip.fare_inr)} · ${trip.booked_seats}/${trip.total_seats} seats booked`),
     element("p", "", `Conductor: ${trip.conductor_name || "Not assigned"}`),
     renderOperatorTripEdit(trip, routes, conductors),
   );
@@ -396,7 +396,7 @@ function renderCreateTripForm(section, routes, conductors, user) {
   const operator = labeledControl("Operator display name", "text", user.full_name, { required: true });
   const departure = labeledControl("Departure (IST)", "datetime-local", "", { required: true });
   const busType = labeledControl("Bus type", "text", "AC Seater", { required: true });
-  const fare = labeledControl("Fare per seat (â‚¹)", "number", "", { min: 1, step: 1, required: true });
+  const fare = labeledControl("Fare per seat (₹)", "number", "", { min: 1, step: 1, required: true });
   const seats = labeledControl("Total seats", "number", "40", { min: 1, max: 100, step: 1, required: true });
   const conductor = labeledControl("Assign conductor", "select", "", { choices: conductorChoices(conductors) });
   const submit = element("button", "", "Create trip");
@@ -417,7 +417,7 @@ function renderCreateTripForm(section, routes, conductors, user) {
       setMessage("Trip created and assigned to your operator account.");
       await renderDashboard(currentUser);
     });
-  }, "Creatingâ€¦");
+  }, "Creating…");
   section.appendChild(form);
   if (!routes.length) section.appendChild(emptyState("Add a route before creating trips."));
 }
@@ -445,7 +445,7 @@ async function renderOperatorDashboard(user) {
     renderMetric("Managed trips", trips.length),
     renderMetric("Bookings", bookingCount),
     renderMetric("Net revenue", formatMoney(summary.revenue_inr)),
-    renderMetric("Busiest route", summary.busiest_route || "â€”"),
+    renderMetric("Busiest route", summary.busiest_route || "—"),
   );
   stats.appendChild(metrics);
   dashboardRoot.appendChild(stats);
@@ -530,7 +530,7 @@ async function renderDashboard(user) {
 }
 
 handleFormSubmit(loginForm, async () => {
-  setMessage("Signing inâ€¦");
+  setMessage("Signing in…");
   let user;
   try {
     const result = await loginUser(document.getElementById("email").value.trim(), document.getElementById("password").value);
@@ -551,10 +551,10 @@ handleFormSubmit(loginForm, async () => {
       setMessage(`Signed in, but the dashboard could not load: ${error.message || "SeatDesk request failed"}`, "error");
     }
   }
-}, "Signing inâ€¦");
+}, "Signing in…");
 
 handleFormSubmit(registerForm, async () => {
-  setMessage("Creating your accountâ€¦");
+  setMessage("Creating your account…");
   try {
     const fullName = document.getElementById("register-full-name").value.trim();
     const email = document.getElementById("register-email").value.trim();
@@ -573,7 +573,7 @@ handleFormSubmit(registerForm, async () => {
   } catch (error) {
     if (getToken()) setMessage(error.message || "Could not create your account.", "error");
   }
-}, "Creating accountâ€¦");
+}, "Creating account…");
 
 logoutButton.addEventListener("click", () => {
   logoutSession(clearSession, () => {
