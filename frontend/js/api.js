@@ -213,6 +213,3 @@ export async function getConductorTrips() {
   const result = await apiRequest("/conductor/trips", { authenticated: true });
   return result.data;
 }
-
-
-\r\n
