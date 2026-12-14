@@ -1,4 +1,4 @@
-"""SeatDesk FastAPI application: auth/RBAC and booking lifecycle endpoints."""
+﻿"""SeatDesk FastAPI application: auth/RBAC and booking lifecycle endpoints."""
 import logging
 import sys
 import time
@@ -414,7 +414,7 @@ def update_operator_trip(
         db.query(Trip)
         .options(joinedload(Trip.route))
         .filter(Trip.id == trip_id, Trip.operator_id == current_user.id)
-        .with_for_update()
+        .with_for_update(of=Trip)
         .first()
     )
     if trip is None:
@@ -780,3 +780,4 @@ def search_advisories(
         )
     scored.sort(key=lambda item: (-item.score, item.id))
     return scored[:top_k]
+
