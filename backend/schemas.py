@@ -81,6 +81,50 @@ class TripPage(BaseModel):
     limit: int
 
 
+class RouteItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    origin: str
+    destination: str
+    distance_km: int
+
+
+class StaffUserItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    full_name: str
+
+
+class ManagedTripResponse(TripItem):
+    route_id: int
+    operator_id: int | None
+    conductor_id: int | None
+    conductor_name: str | None = None
+    total_seats: int
+    booked_seats: int
+    is_unassigned: bool = False
+
+
+class ManagedTripCreate(BaseModel):
+    route_id: int
+    operator: str = Field(..., min_length=1, max_length=50)
+    departure_at: str = Field(..., min_length=19, max_length=19)
+    bus_type: str = Field(..., min_length=1, max_length=20)
+    fare_inr: int = Field(..., gt=0)
+    total_seats: int = Field(..., ge=1, le=100)
+    conductor_id: int | None = None
+
+
+class ManagedTripUpdate(BaseModel):
+    route_id: int | None = None
+    operator: str | None = Field(default=None, min_length=1, max_length=50)
+    departure_at: str | None = Field(default=None, min_length=19, max_length=19)
+    bus_type: str | None = Field(default=None, min_length=1, max_length=20)
+    fare_inr: int | None = Field(default=None, gt=0)
+    total_seats: int | None = Field(default=None, ge=1, le=100)
+    conductor_id: int | None = None
+
+
 class BookingCreate(BaseModel):
     trip_id: int
     seats: int = Field(..., ge=1, le=6)
@@ -95,6 +139,12 @@ class BookingResponse(BaseModel):
     amount_inr: int
     status: str
     created_at: str
+    passenger_name: str | None = None
+    origin: str | None = None
+    destination: str | None = None
+    departure_at: str | None = None
+    operator: str | None = None
+    bus_type: str | None = None
 
 
 class BookingPage(BaseModel):

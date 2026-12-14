@@ -32,6 +32,8 @@ class Trip(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     route_id: Mapped[int] = mapped_column(ForeignKey("routes.id"), nullable=False)
     operator: Mapped[str] = mapped_column(String(50), nullable=False)
+    operator_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    conductor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     departure_at: Mapped[str] = mapped_column(String(19), nullable=False)
     bus_type: Mapped[str] = mapped_column(String(20), nullable=False)
     fare_inr: Mapped[int] = mapped_column(Integer, nullable=False)

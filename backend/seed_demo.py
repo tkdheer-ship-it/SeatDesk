@@ -1,14 +1,15 @@
 ﻿from __future__ import annotations
 import sys
-from datetime import datetime
+import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(BACKEND_DIR))
-from db import Base, SessionLocal, engine
+from db import Base, SessionLocal, engine, ensure_trip_staff_columns
 from models import User, Route, Trip, Booking, Ledger
 from security import hash_password
-DESK_NOW = "2026-12-01 09:00:00"
-DEMO_PASSWORD = "SeatDesk@2026"
+INDIA_TIMEZONE = timezone(timedelta(hours=5, minutes=30), name="IST")
+DEMO_PASSWORD = os.getenv("SEATDESK_DEMO_PASSWORD", "")
 EXPECTED = {
     "users": 20,
     "routes": 10,
@@ -44,9 +45,18 @@ def counts(db):
         "bookings": db.query(Booking).count(),
         "ledger": db.query(Ledger).count(),
     }
+
+
+def desk_now() -> datetime:
+    return datetime.now(INDIA_TIMEZONE).replace(tzinfo=None)
+
+
 def main():
+    if not DEMO_PASSWORD:
+        raise RuntimeError("Set SEATDESK_DEMO_PASSWORD before creating demo accounts")
     # Create missing tables only; never drop or recreate existing tables.
     Base.metadata.create_all(bind=engine)
+    ensure_trip_staff_columns(engine)
     with SessionLocal() as db:
         with db.begin():
             existing = counts(db)
@@ -105,16 +115,17 @@ def main():
             db.flush()
             # 50 trips: five per route.
             trips = []
+            first_departure = desk_now().replace(minute=0, second=0, microsecond=0) + timedelta(days=2)
             for i in range(50):
                 route = routes[i % 10]
-                day = 2 + (i // 10)
-                hour = 6 + (i % 5) * 3
-                departure = datetime(
-                    2026, 12, day, hour, 0, 0
-                ).strftime("%Y-%m-%d %H:%M:%S")
+                departure = (first_departure + timedelta(days=i // 10, hours=(i % 5) * 3)).strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                )
                 trips.append(Trip(
                     route_id=route.id,
                     operator=OPERATORS[i % len(OPERATORS)],
+                    operator_id=users[18].id,
+                    conductor_id=users[19].id,
                     departure_at=departure,
                     bus_type=BUS_TYPES[i % len(BUS_TYPES)],
                     fare_inr=500 + (i % 10) * 100,
@@ -128,12 +139,8 @@ def main():
                 trip = trips[i % 50]
                 passenger = passengers[i % len(passengers)]
                 seats = 1 + (i % 3)
-                if i < 30:
+                if i < 98:
                     status = "confirmed"
-                elif i < 64:
-                    status = "boarded"
-                elif i < 98:
-                    status = "completed"
                 elif i < 100:
                     status = "cancelled"
                 elif i < 106:
@@ -146,7 +153,7 @@ def main():
                     seats=seats,
                     amount_inr=seats * trip.fare_inr,
                     status=status,
-                    created_at=DESK_NOW,
+                    created_at=desk_now().strftime("%Y-%m-%d %H:%M:%S"),
                 )
                 db.add(booking)
                 db.flush()
@@ -175,7 +182,6 @@ def main():
                 )
         print("Demo data inserted successfully.")
         print(f"Counts: {counts(db)}")
-        print(f"Demo password: {DEMO_PASSWORD}")
-        print("All demo users share this password.")
+        print("Demo accounts created using SEATDESK_DEMO_PASSWORD.")
 if __name__ == "__main__":
     main()

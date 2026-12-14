@@ -12,20 +12,6 @@ export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
 }
 
-export function getStoredUser() {
-  const storedUser = localStorage.getItem(USER_KEY);
-  if (!storedUser) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(storedUser);
-  } catch {
-    localStorage.removeItem(USER_KEY);
-    return null;
-  }
-}
-
 export function saveSession({ access_token, user } = {}) {
   if (access_token) {
     localStorage.setItem(TOKEN_KEY, access_token);
@@ -35,20 +21,9 @@ export function saveSession({ access_token, user } = {}) {
   }
 }
 
-export function clearSession({ redirectToLogin = false } = {}) {
+export function clearSession() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
-
-  if (redirectToLogin) {
-    const loginForm = document.getElementById("login-form");
-    if (loginForm) {
-      window.location.hash = "login-form";
-      loginForm.scrollIntoView({ behavior: "smooth", block: "center" });
-      loginForm.querySelector("#email")?.focus({ preventScroll: true });
-    } else {
-      window.location.assign("/#login-form");
-    }
-  }
 }
 
 export class ApiError extends Error {
@@ -100,7 +75,8 @@ async function apiRequest(path, options = {}) {
   }
 
   if (response.status === 401 && authenticated === true) {
-    clearSession({ redirectToLogin: true });
+    clearSession();
+    window.dispatchEvent(new Event("seatdesk:session-expired"));
   }
   if (!response.ok) {
     throw new ApiError(errorMessage(data.detail), response.status, data);
@@ -108,7 +84,7 @@ async function apiRequest(path, options = {}) {
   return { status: response.status, data };
 }
 
-export async function fetchTrips(origin = "", destination = "", maxFare = "") {
+export async function fetchTrips(origin = "", destination = "", maxFare = "", travelDate = "") {
   const params = [];
   if (origin.trim()) {
     params.push(`origin=${encodeURIComponent(origin.trim())}`);
@@ -119,6 +95,10 @@ export async function fetchTrips(origin = "", destination = "", maxFare = "") {
   if (maxFare.trim()) {
     params.push(`max_fare=${encodeURIComponent(maxFare.trim())}`);
   }
+  if (travelDate.trim()) {
+    params.push(`travel_date=${encodeURIComponent(travelDate.trim())}`);
+  }
+  params.push("limit=50");
 
   const query = params.length ? `?${params.join("&")}` : "";
   const result = await apiRequest(`/trips${query}`, { auth: false });
@@ -146,12 +126,92 @@ export async function getCurrentUser() {
   return result.data;
 }
 
-export async function bookTrip(tripId) {
+export async function bookTrip(tripId, seats = 1) {
   return apiRequest("/bookings", {
     method: "POST",
     authenticated: true,
-    body: JSON.stringify({ trip_id: Number(tripId), seats: 1 }),
+    body: JSON.stringify({ trip_id: Number(tripId), seats: Number(seats) }),
   });
+}
+
+export async function getBookings(page = 1) {
+  const result = await apiRequest(`/bookings?limit=50&page=${Number(page)}`, { authenticated: true });
+  return result.data;
+}
+
+export async function payBooking(bookingId) {
+  return apiRequest(`/bookings/${Number(bookingId)}/pay`, {
+    method: "POST",
+    authenticated: true,
+  });
+}
+
+export async function cancelBooking(bookingId) {
+  return apiRequest(`/bookings/${Number(bookingId)}/cancel`, {
+    method: "POST",
+    authenticated: true,
+  });
+}
+
+export async function updateBookingStatus(bookingId, status) {
+  return apiRequest(`/bookings/${Number(bookingId)}/status`, {
+    method: "PATCH",
+    authenticated: true,
+    body: JSON.stringify({ status }),
+  });
+}
+
+export async function getOperatorTrips() {
+  const result = await apiRequest("/operator/trips", { authenticated: true });
+  return result.data;
+}
+
+export async function getUnassignedTrips() {
+  const result = await apiRequest("/operator/unassigned-trips", { authenticated: true });
+  return result.data;
+}
+
+export async function claimTrip(tripId) {
+  return apiRequest(`/operator/trips/${Number(tripId)}/claim`, {
+    method: "POST",
+    authenticated: true,
+  });
+}
+
+export async function createOperatorTrip(trip) {
+  return apiRequest("/operator/trips", {
+    method: "POST",
+    authenticated: true,
+    body: JSON.stringify(trip),
+  });
+}
+
+export async function updateOperatorTrip(tripId, changes) {
+  return apiRequest(`/operator/trips/${Number(tripId)}`, {
+    method: "PATCH",
+    authenticated: true,
+    body: JSON.stringify(changes),
+  });
+}
+
+export async function getOperatorSummary() {
+  const result = await apiRequest("/operator/summary", { authenticated: true });
+  return result.data;
+}
+
+export async function getOperatorRoutes() {
+  const result = await apiRequest("/operator/routes", { authenticated: true });
+  return result.data;
+}
+
+export async function getConductors() {
+  const result = await apiRequest("/operator/conductors", { authenticated: true });
+  return result.data;
+}
+
+export async function getConductorTrips() {
+  const result = await apiRequest("/conductor/trips", { authenticated: true });
+  return result.data;
 }
 
 

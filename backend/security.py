@@ -11,7 +11,9 @@ from sqlalchemy.orm import Session
 from db import get_db
 from models import User
 
-JWT_SECRET = os.getenv("JWT_SECRET", "seatdesk_dev_secret_key_at_least_32_chars_long")
+JWT_SECRET = os.getenv("JWT_SECRET", "").strip()
+if not JWT_SECRET:
+    raise RuntimeError("JWT_SECRET must be set in the environment before starting SeatDesk")
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "60"))
 bearer = HTTPBearer(auto_error=False)
@@ -68,8 +70,10 @@ def get_current_user(
 
 
 def require_roles(*roles: str):
+    allowed_roles = {role.strip().lower() for role in roles}
+
     def role_dependency(current_user: User = Depends(get_current_user)) -> User:
-        if current_user.role not in roles:
+        if (current_user.role or "").strip().lower() not in allowed_roles:
             raise HTTPException(status_code=403, detail="Not enough permissions")
         return current_user
 

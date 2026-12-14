@@ -25,10 +25,11 @@ GROUP BY t.id, r.origin, r.destination
 HAVING COUNT(b.id) = 0
 ORDER BY t.id;
 
--- R4: Held bookings older than 15 minutes at DESK_NOW
+-- R4: Held bookings older than 15 minutes, using the SeatDesk IST clock
 SELECT id, created_at
 FROM bookings
-WHERE status = 'held' AND created_at < '2026-12-01 08:45:00'
+WHERE status = 'held'
+  AND datetime(created_at) < datetime('now', '+5 hours 30 minutes', '-15 minutes')
 ORDER BY id;
 
 -- R5: Ledger totals by entry type

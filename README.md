@@ -25,9 +25,9 @@ A secured seat-booking platform for intercity bus travel, featuring passenger bo
 
 | Role | Responsibilities |
 |---|---|
-| Passenger | Register, log in, search trips, book seats, make dummy payments and manage bookings |
-| Operator | Monitor bookings, manage trip operations and booking status |
-| Admin / Operations | Monitor booking activity and release stale seat holds, where authorized |
+| Passenger | Register, log in, search trips, book seats, make dummy payments and manage personal bookings |
+| Operator | Manage owned trips, assign conductors, monitor bookings and release stale holds for owned trips |
+| Conductor | View assigned trips and passenger bookings; advance permitted boarding and completion statuses |
 
 ## Local setup
 
@@ -99,6 +99,8 @@ Configure these in Render → Environment:
 - `GEMINI_API_KEY` (if using Gemini)
 
 **Database:** SQLite is the default local configuration. PostgreSQL is also supported through the `DATABASE_URL` setting.
+
+Trip departures are stored as local wall-clock timestamps in India Standard Time (IST). Search, trip creation, booking eligibility, cancellation windows and stale-hold timing use the same IST policy.
 
 **Important:** For persistent production data, configure a hosted PostgreSQL database or a suitable persistent disk for SQLite.
 

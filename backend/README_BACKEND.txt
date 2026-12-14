@@ -14,10 +14,16 @@ python load_seed.py
 uvicorn main:app --reload --port 8000
 
 The API creates missing tables on startup. The seed loader drops and recreates
-all five tables before loading the deterministic supplied seed. It expects the
-unmodified seed_data.py in the repository root. The project also expects the
-unmodified mock_llm.py and advisories.py at the repository root for the
-assistant endpoints added in the next phase.
+all five tables before loading the deterministic supplied seed. Run it only
+against a disposable local database; never point it at Supabase or production.
+It expects the unmodified seed_data.py in the repository root. The project also
+expects the unmodified mock_llm.py and advisories.py at the repository root for
+the assistant endpoints added in the next phase.
+
+This repository also includes seed_demo.py, which inserts a future-dated demo
+dataset only when the configured database is empty. It requires
+SEATDESK_DEMO_PASSWORD and JWT_SECRET to be set. Use it only with a disposable
+local database; it refuses to seed a database that already contains records.
 
 API documentation: http://127.0.0.1:8000/docs
 
